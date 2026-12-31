@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mini Quiz Studio" />
+  <title>Mini Quiz Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans Devanagari', sans-serif;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.24), transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.22), transparent 48%),
+        radial-gradient(circle at top, #172554, #0b1224 58%, #020617);
+      color: #f0f9ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .sf-icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Raised tinted glass surface */
+    .glass-raised {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(224, 242, 254, 0.22) 0%, rgba(30, 58, 138, 0.28) 46%, rgba(15, 23, 42, 0.56) 84%, rgba(186, 230, 253, 0.26) 100%);
+      backdrop-filter: blur(32px) saturate(185%) brightness(1.03);
+      -webkit-backdrop-filter: blur(32px) saturate(185%) brightness(1.03);
+      border-top: 1.2px solid rgba(240, 249, 255, 0.56);
+      border-left: 1px solid rgba(186, 230, 253, 0.34);
+      border-right: 1px solid rgba(186, 230, 253, 0.34);
+      border-bottom: 1.4px solid rgba(224, 242, 254, 0.62);
+      box-shadow:
+        0 30px 64px rgba(2, 6, 23, 0.62),
+        0 10px 26px rgba(56, 189, 248, 0.22),
+        inset 0 2px 1px rgba(255, 255, 255, 0.38),
+        inset 0 -3px 10px rgba(186, 230, 253, 0.32);
+    }
+    .glass-raised > * { position: relative; z-index: 2; }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      padding: 24px 20px;
+      border-radius: 30px;
+      corner-shape: squircle;
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      z-index: 10;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.24), rgba(30, 64, 175, 0.26) 70%, rgba(186, 230, 253, 0.22) 100%);
+      border: 1px solid rgba(224, 242, 254, 0.46);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 27px;
+      line-height: 1.2;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #bae6fd;
+      opacity: 0.9;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 5px;
+      border-radius: 18px;
+      corner-shape: squircle;
+      background: rgba(2, 6, 23, 0.52);
+      border: 1px solid rgba(186, 230, 253, 0.34);
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 9px 12px;
+      border-radius: 14px;
+      corner-shape: squircle;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #bae6fd;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(147, 197, 253, 0.45), rgba(37, 99, 235, 0.85));
+      border-color: rgba(240, 249, 255, 0.68);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #dbeafe;
+      margin-bottom: 6px;
+    }
+
+    /* Recessed / sunken text fields */
+    input, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 16px;
+      corner-shape: squircle;
+      border: 1px solid rgba(125, 211, 252, 0.26);
+      border-top-color: rgba(2, 6, 23, 0.72);
+      border-bottom-color: rgba(224, 242, 254, 0.64);
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.68) 0%, rgba(15, 23, 42, 0.56) 62%, rgba(125, 211, 252, 0.22) 100%);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      box-shadow:
+        inset 0 5px 12px rgba(2, 6, 23, 0.68),
+        inset 0 -3px 10px rgba(186, 230, 253, 0.34);
+    }
+    input::placeholder, textarea::placeholder { color: rgba(186, 230, 253, 0.52); }
+
+    /* Custom Glossy Glass Dropdown */
+    .glass-dd {
+      position: relative;
+      display: inline-block;
+    }
+    .glass-dd-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 14px;
+      corner-shape: squircle;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f0f9ff;
+      cursor: pointer;
+      outline: none;
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.34) 0%, rgba(37, 99, 235, 0.44) 55%, rgba(186, 230, 253, 0.30) 100%);
+      backdrop-filter: blur(20px) saturate(185%);
+      -webkit-backdrop-filter: blur(20px) saturate(185%);
+      border: 1px solid rgba(186, 230, 253, 0.56);
+      border-top-color: rgba(240, 249, 255, 0.80);
+      border-bottom-color: rgba(224, 242, 254, 0.72);
+      box-shadow:
+        0 8px 18px rgba(2, 6, 23, 0.42),
+        0 0 14px rgba(56, 189, 248, 0.22),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.48);
+    }
+    .glass-dd-btn svg {
+      width: 13px;
+      height: 13px;
+      transition: transform 0.18s ease;
+    }
+    .glass-dd.open .glass-dd-btn svg {
+      transform: rotate(180deg);
+    }
+    .glass-dd-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      min-width: 148px;
+      padding: 6px;
+      border-radius: 16px;
+      corner-shape: squircle;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      background:
+        linear-gradient(180deg, rgba(224, 242, 254, 0.30) 0%, rgba(15, 23, 42, 0.82) 48%, rgba(30, 58, 138, 0.74) 100%);
+      backdrop-filter: blur(28px) saturate(195%);
+      -webkit-backdrop-filter: blur(28px) saturate(195%);
+      border: 1px solid rgba(224, 242, 254, 0.58);
+      box-shadow:
+        0 18px 36px rgba(2, 6, 23, 0.72),
+        0 0 22px rgba(56, 189, 248, 0.26),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+    }
+    .glass-dd.open .glass-dd-menu { display: flex; }
+    .glass-dd-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: 11px;
+      corner-shape: squircle;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #f0f9ff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .glass-dd-item:hover {
+      background: rgba(186, 230, 253, 0.24);
+      border-color: rgba(224, 242, 254, 0.42);
+    }
+    .glass-dd-item.active {
+      background: linear-gradient(180deg, rgba(147, 197, 253, 0.45), rgba(37, 99, 235, 0.72));
+      border-color: rgba(240, 249, 255, 0.68);
+      color: #ffffff;
+    }
+
+    .q-card {
+      padding: 13px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border: 1px solid rgba(186, 230, 253, 0.34);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.14), rgba(15, 23, 42, 0.45));
+      margin-bottom: 10px;
+      max-height: 360px;
+      overflow: visible;
+    }
+    .q-card textarea.q-input {
+      min-height: 70px;
+      max-height: 140px;
+      resize: none;
+      overflow-y: auto;
+      line-height: 1.45;
+    }
+    .line-ans-input {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #bae6fd;
+    }
+    .q-counter { font-size: 11px; color: #93c5fd; font-weight: 600; }
+    .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+    .correct-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: #dbeafe; }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      corner-shape: squircle;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.48) 0%, rgba(37, 99, 235, 0.90) 54%, rgba(186, 230, 253, 0.78) 100%);
+      border-color: rgba(240, 249, 255, 0.72);
+      color: #fff;
+      margin-top: 8px;
+    }
+    .btn-secondary {
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.22) 0%, rgba(15, 23, 42, 0.48) 76%, rgba(186, 230, 253, 0.28) 100%);
+      color: #e0f2fe;
+      border-color: rgba(186, 230, 253, 0.48);
+    }
+    .btn-outline {
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.24) 0%, rgba(23, 37, 84, 0.48) 76%, rgba(224, 242, 254, 0.30) 100%);
+      color: #bae6fd;
+      border-color: rgba(186, 230, 253, 0.52);
+    }
+    .btn-whatsapp {
+      background: linear-gradient(180deg, rgba(134, 239, 172, 0.44) 0%, rgba(22, 163, 74, 0.90) 60%, rgba(187, 247, 208, 0.68) 100%);
+      border-color: rgba(220, 252, 231, 0.68);
+      color: #fff;
+    }
+    .btn-small { padding: 5px 10px; font-size: 11.5px; border-radius: 10px; width: auto; }
+    .hidden { display: none !important; }
+
+    .music-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.22) 0%, rgba(15, 23, 42, 0.48) 76%, rgba(186, 230, 253, 0.28) 100%);
+      border: 1px solid rgba(186, 230, 253, 0.42);
+      border-radius: 18px;
+      corner-shape: squircle;
+      padding: 10px 13px;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .music-icon-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .music-badge-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      corner-shape: squircle;
+      object-fit: cover;
+      border: 1px solid rgba(224, 242, 254, 0.60);
+      background: rgba(15, 23, 42, 0.7);
+      box-shadow: 0 6px 14px rgba(56, 189, 248, 0.28);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .music-badge-icon.playing {
+      transform: scale(1.05);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.68);
+    }
+    .music-title { font-size: 12px; font-weight: 600; color: #e0f2fe; }
+    .music-time { font-size: 11px; color: #93c5fd; }
+    .music-btn {
+      background: linear-gradient(180deg, #93c5fd 0%, #2563eb 56%, #bfdbfe 100%);
+      color: #fff;
+      border: 1px solid rgba(240, 249, 255, 0.66);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .share-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      border: 1px solid rgba(186, 230, 253, 0.46);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.16), rgba(15, 23, 42, 0.52));
+    }
+    .link-preview {
+      font-size: 11.5px;
+      padding: 9px 11px;
+      border-radius: 13px;
+      corner-shape: squircle;
+      word-break: break-all;
+      max-height: 68px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      border: 1px solid rgba(125, 211, 252, 0.26);
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.66), rgba(15, 23, 42, 0.56));
+      box-shadow: inset 0 4px 10px rgba(2, 6, 23, 0.66);
+    }
+
+    .github-star-wrap {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .github-star-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e0f2fe;
+      text-decoration: none;
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.22) 0%, rgba(15, 23, 42, 0.50) 76%, rgba(186, 230, 253, 0.26) 100%);
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      transition: transform 0.14s, border-color 0.2s;
+    }
+    .github-star-link:hover {
+      border-color: rgba(253, 224, 71, 0.85);
+      transform: translateY(-1px);
+    }
+    .github-star-link svg { color: #fde047; fill: #fde047; }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 16px;
+      corner-shape: squircle;
+      border: 1px solid rgba(186, 230, 253, 0.36);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.16), rgba(15, 23, 42, 0.52));
+      color: #f0f9ff;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .choice-btn.right { border-color: #86efac; background: rgba(22, 163, 74, 0.35); }
+    .choice-btn.wrong { border-color: #fca5a5; background: rgba(220, 38, 38, 0.35); }
+
+    .model-answer-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      corner-shape: squircle;
+      border: 1px solid rgba(134, 239, 172, 0.55);
+      background: rgba(22, 163, 74, 0.22);
+      color: #dcfce7;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .result-card {
+      padding: 20px 16px;
+      border-radius: 24px;
+      corner-shape: squircle;
+      text-align: center;
+      border: 1px solid rgba(186, 230, 253, 0.46);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.22), rgba(23, 37, 84, 0.44));
+      margin: 12px 0;
+    }
+    .score-big { font-size: 36px; font-weight: 700; color: #ffffff; margin: 6px 0; }
+
+    .note {
+      font-size: 11px;
+      color: #93c5fd;
+      margin-top: 14px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 18, 36, 0.94);
+      color: #e0f2fe;
+      border: 1px solid rgba(186, 230, 253, 0.52);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+
+    .install-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 300;
+    }
+    .install-modal {
+      width: 100%;
+      max-width: 350px;
+      padding: 24px 20px;
+      border-radius: 26px;
+      corner-shape: squircle;
+      text-align: center;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.24), rgba(15, 23, 42, 0.85));
+    }
+    .install-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      corner-shape: squircle;
+      margin: 0 auto 10px;
+      display: block;
+      border: 1px solid rgba(224, 242, 254, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <!-- Install Popup (hidden when already installed) -->
+  <div id="installBackdrop" class="install-backdrop hidden" onclick="if(event.target===this)dismissInstall()">
+    <div class="install-modal" onclick="event.stopPropagation()">
+      <img src="./icon.png" alt="Mini Quiz Studio icon" class="install-icon" onerror="this.style.display='none'" />
+      <h2 style="font-size:20px;margin-bottom:8px;">Install Mini Quiz Studio</h2>
+      <p id="installDesc" style="font-size:13px;color:#cbd5e1;margin-bottom:16px;line-height:1.5;">
+        Add this app to your home screen for offline quiz links and music.
+      </p>
+      <div class="action-row" style="margin-top:0;">
+        <button type="button" class="btn btn-secondary" onclick="dismissInstall()">Later</button>
+        <button type="button" class="btn btn-primary" style="margin-top:0;" id="installBtn" onclick="triggerInstall()">Install</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container glass-raised">
+    <!-- SHARED MUSIC BAR (Icon auto-starts song) -->
+    <div class="music-bar">
+      <div class="music-icon-trigger" onclick="autoStartMusicFromIcon()" title="Tap icon to start music">
+        <img id="musicIconImg" src="./icon.png" alt="Music Icon" class="music-badge-icon" onerror="this.style.display='none'" />
+        <div>
+          <div class="music-title" id="musicTitle">Quiz Chill Synth (10 Min)</div>
+          <div class="music-time" id="musicTime">00:00 / 10:00</div>
+        </div>
+      </div>
+      <button type="button" class="music-btn" id="musicToggleBtn" onclick="toggleMusic()">
+        <svg class="sf-icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        Play
+      </button>
+    </div>
+
+    <!-- BUILDER VIEW -->
+    <div id="builderView">
+      <div class="badge" id="modeBadge">MCQ • Max 5 Qs</div>
+      <h1>Mini Quiz Studio</h1>
+      <p class="subtitle" id="modeSubtitle">MCQ: max 5 Qs (450/Q, 50/opt) • One-Line Questions: max 3 Qs (450/Q, 450/ans).</p>
+
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="modeMcqBtn" onclick="setQuizMode('mcq')">MCQ (Max 5)</button>
+        <button type="button" class="mode-btn" id="modeLineBtn" onclick="setQuizMode('line')">One-Line Questions (Max 3)</button>
+      </div>
+
+      <div class="form-group">
+        <label for="quizTitle">Quiz Title</label>
+        <input id="quizTitle" type="text" maxlength="60" placeholder="e.g. GK Challenge / One-Line Quiz" />
+      </div>
+
+      <div class="form-group">
+        <label for="creatorName">From (Creator)</label>
+        <input id="creatorName" type="text" maxlength="35" placeholder="Your name" />
+      </div>
+
+      <div id="questionsList"></div>
+
+      <button type="button" class="btn btn-outline" id="addQBtn" onclick="addQuestionCard()">+ Add Question</button>
+
+      <div class="action-row">
+        <button type="button" class="btn btn-secondary" onclick="previewQuiz()">Preview</button>
+        <button type="button" class="btn btn-primary" style="margin-top:0;" onclick="generateQuizLink()">Generate Link</button>
+      </div>
+
+      <div id="shareBox" class="share-box hidden">
+        <div style="font-size:12px;font-weight:700;color:#bae6fd;">Shareable Quiz Link</div>
+        <div id="linkPreview" class="link-preview"></div>
+        <div class="action-row" style="margin-top:0;">
+          <button type="button" class="btn btn-secondary" onclick="copyQuizLink()">Copy</button>
+          <button type="button" class="btn btn-whatsapp" onclick="shareWhatsApp()">Share</button>
+        </div>
+      </div>
+
+      <div class="github-star-wrap">
+        <a class="github-star-link" href="https://github.com/Dev-afk235/Mini-Shareable-quiz" target="_blank" rel="noopener noreferrer">
+          <svg class="sf-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Give us star on GitHub
+        </a>
+      </div>
+
+      <p class="note">
+        AI-generated code (no manual coding/review by uploader). Stored locally in your browser (localStorage).<br>
+        Legal Disclaimer: Provided "as is" without warranty; use at your own risk. Uploader/AI are not liable for misuse or data loss. 
+      </p>
+    </div>
+
+    <!-- PLAY VIEW -->
+    <div id="playView" class="hidden">
+      <div class="badge" id="playBadge">Quiz Time</div>
+      <h1 id="playTitle">Mini Quiz</h1>
+      <p class="subtitle" id="playMeta"></p>
+
+      <div id="questionStage">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#bae6fd;margin-bottom:8px;">
+          <span id="qProgress">Question 1 / 1</span>
+          <span>Score: <strong id="liveScore">0</strong></span>
+        </div>
+        <div class="q-card">
+          <div id="qText" style="font-size:16px;font-weight:700;color:#fff;margin-bottom:10px;white-space:pre-wrap;"></div>
+          <div id="optionsStage"></div>
+          <div id="lineStage" class="hidden">
+            <input id="lineAnswerInput" type="text" maxlength="450" placeholder="Write your answer (max 450 chars)..." />
+            <div class="action-row">
+              <button type="button" class="btn btn-secondary" onclick="checkLineAnswer()">Check Answer</button>
+              <button type="button" class="btn btn-outline" onclick="revealLineAnswer()">Show Answer</button>
+            </div>
+            <div id="modelAnswerBox" class="model-answer-box hidden"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary hidden" id="nextQBtn" onclick="nextQuestion()">Next</button>
+      </div>
+
+      <div id="resultStage" class="hidden">
+        <div class="result-card">
+          <div style="font-size:12px;color:#bae6fd;font-weight:700;">QUIZ COMPLETE</div>
+          <div class="score-big" id="finalScoreText">0 / 0</div>
+          <div id="resultMsg" style="font-size:14px;color:#e0f2fe;"></div>
+        </div>
+        <div class="action-row">
+          <button type="button" class="btn btn-secondary" onclick="restartQuiz()">Replay</button>
+          <button type="button" class="btn btn-outline" onclick="backToBuilder()">Create New</button>
+        </div>
+      </div>
+
+      <p class="note">AI-generated client-side quiz page.</p>
+    </div>
+  </div>
+
+  <script>
+    const GITHUB_REPO_URL = "https://github.com/Dev-afk235/Mini-Shareable-quiz";
+    const APP_ICON_PATH = "./icon.png";
+    const MAX_MCQ = 5;
+    const MAX_LINE = 3;
+    const MAX_Q_LEN = 450;
+    const MAX_ANS_LEN = 450;
+    const MAX_OPT_LEN = 50;
+    const TOTAL_SECONDS = 600;
+
+    let quizMode = "mcq"; // "mcq" | "line"
+    let deferredPrompt = null;
+    let currentQuiz = null;
+    let qIndex = 0;
+    let score = 0;
+    let answered = false;
+    let generatedUrl = "";
+
+    function getMaxQuestions(mode = quizMode) {
+      return mode === "line" ? MAX_LINE : MAX_MCQ;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function syncIcons() {
+      document.querySelectorAll("img").forEach(img => {
+        if (img.id === "musicIconImg" || img.classList.contains("install-icon")) {
+          img.src = APP_ICON_PATH;
+        }
+      });
+    }
+
+    /* Install Popup */
+    function isStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+    async function checkAlreadyInstalled() {
+      if (isStandalone()) return true;
+      if (typeof navigator.getInstalledRelatedApps === "function") {
+        try {
+          const apps = await navigator.getInstalledRelatedApps();
+          if (Array.isArray(apps) && apps.length > 0) return true;
+        } catch {}
+      }
+      return false;
+    }
+    async function syncInstallVisibility() {
+      const installed = await checkAlreadyInstalled();
+      if (installed) document.getElementById("installBackdrop").classList.add("hidden");
+      return installed;
+    }
+    function openInstallModal() {
+      if (isStandalone()) return;
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      document.getElementById("installDesc").textContent = deferredPrompt
+        ? "Tap Install to add Mini Quiz Studio for offline use."
+        : isIOS
+          ? "On iPhone/iPad: tap Share (↑) → Add to Home Screen."
+          : "Open browser menu (⋮) → Install app / Add to Home Screen.";
+      document.getElementById("installBackdrop").classList.remove("hidden");
+    }
+    function dismissInstall() {
+      document.getElementById("installBackdrop").classList.add("hidden");
+      autoStartMusicFromIcon();
+    }
+    async function triggerInstall() {
+      if (!deferredPrompt) { dismissInstall(); return; }
+      const ev = deferredPrompt;
+      deferredPrompt = null;
+      document.getElementById("installBackdrop").classList.add("hidden");
+      ev.prompt();
+      const res = await ev.userChoice;
+      if (res && res.outcome === "accepted") showToast("App installed");
+      await syncInstallVisibility();
+      autoStartMusicFromIcon();
+    }
+    window.addEventListener("beforeinstallprompt", async (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!(await syncInstallVisibility())) openInstallModal();
+    });
+    window.addEventListener("appinstalled", async () => {
+      deferredPrompt = null;
+      await syncInstallVisibility();
+      showToast("Installed");
+    });
+
+    /* Music Engine */
+    let audioCtx = null, isPlaying = false, userPaused = false, firstGestureDone = false;
+    let elapsedSec = 0, noteTimer = null, clockTimer = null, step = 0;
+    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+    function formatClock(s) {
+      return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")} / 10:00`;
+    }
+    function setMusicUI(p) {
+      document.getElementById("musicToggleBtn").innerHTML = p
+        ? `<svg class="sf-icon" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Pause`
+        : `<svg class="sf-icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>Play`;
+      document.getElementById("musicIconImg")?.classList.toggle("playing", p);
+    }
+    function startMusicEngine() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (isPlaying) return;
+      isPlaying = true;
+      userPaused = false;
+      firstGestureDone = true;
+      setMusicUI(true);
+      noteTimer = setInterval(() => {
+        if (!isPlaying || elapsedSec >= TOTAL_SECONDS) { stopMusicEngine(true); return; }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(scale[(step * 3) % scale.length], now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.5);
+        step++;
+      }, 480);
+      clockTimer = setInterval(() => {
+        if (!isPlaying) return;
+        elapsedSec++;
+        document.getElementById("musicTime").textContent = formatClock(elapsedSec);
+        if (elapsedSec >= TOTAL_SECONDS) stopMusicEngine(true);
+      }, 1000);
+    }
+    function stopMusicEngine(keepFlag = false) {
+      isPlaying = false;
+      clearInterval(noteTimer); clearInterval(clockTimer);
+      setMusicUI(false);
+      if (!keepFlag) userPaused = true;
+    }
+    function autoStartMusicFromIcon() { if (!userPaused && !isPlaying) startMusicEngine(); }
+    function toggleMusic() { if (isPlaying) stopMusicEngine(false); else startMusicEngine(); }
+    function onFirstGesture(e) {
+      if (firstGestureDone || userPaused || isPlaying) return;
+      if (e && e.target && (e.target.closest("#musicToggleBtn") || e.target.closest("#installBackdrop"))) return;
+      startMusicEngine();
+    }
+
+    /* Custom Glossy Dropdown */
+    function closeAllGlassDropdowns(except = null) {
+      document.querySelectorAll(".glass-dd.open").forEach(dd => {
+        if (dd !== except) dd.classList.remove("open");
+      });
+    }
+    function toggleGlassDropdown(btn, event) {
+      event.stopPropagation();
+      const dd = btn.closest(".glass-dd");
+      const willOpen = !dd.classList.contains("open");
+      closeAllGlassDropdowns(willOpen ? dd : null);
+      dd.classList.toggle("open", willOpen);
+    }
+    function selectGlassOption(item, value, label, event) {
+      event.stopPropagation();
+      const dd = item.closest(".glass-dd");
+      dd.dataset.value = String(value);
+      dd.querySelector(".glass-dd-label").textContent = label;
+      dd.querySelectorAll(".glass-dd-item").forEach(el => el.classList.toggle("active", el === item));
+      dd.classList.remove("open");
+    }
+    document.addEventListener("click", () => closeAllGlassDropdowns());
+
+    /* Mode Switch */
+    function setQuizMode(mode) {
+      quizMode = mode === "line" ? "line" : "mcq";
+      document.getElementById("modeMcqBtn").classList.toggle("active", quizMode === "mcq");
+      document.getElementById("modeLineBtn").classList.toggle("active", quizMode === "line");
+      document.getElementById("modeBadge").textContent = quizMode === "line"
+        ? "One-Line Questions • Max 3 Qs"
+        : "MCQ • Max 5 Qs";
+      document.getElementById("questionsList").innerHTML = "";
+      addQuestionCard(null);
+    }
+
+    /* Builder */
+    function updateAddBtnState() {
+      const maxQ = getMaxQuestions();
+      const count = document.getElementById("questionsList").children.length;
+      const btn = document.getElementById("addQBtn");
+      btn.disabled = count >= maxQ;
+      btn.textContent = count >= maxQ ? `Max ${maxQ} Questions Reached` : `+ Add Question (${count}/${maxQ})`;
+    }
+    function updateQCounter(ta) {
+      const counter = ta?.closest(".q-card")?.querySelector(".q-counter");
+      if (!counter) return;
+      const len = ta.value.length;
+      counter.textContent = `${len} / ${MAX_Q_LEN}`;
+      counter.style.color = len >= MAX_Q_LEN ? "#fca5a5" : "#93c5fd";
+    }
+    function addQuestionCard(prefill = null) {
+      const maxQ = getMaxQuestions();
+      const list = document.getElementById("questionsList");
+      const count = list.children.length;
+      if (count >= maxQ) { showToast(`Max ${maxQ} questions allowed`); return; }
+      const idx = count + 1;
+      const card = document.createElement("div");
+      card.className = "q-card";
+
+      if (quizMode === "line") {
+        card.innerHTML = `
+          <div class="q-head">
+            <span>One-Line Question ${idx}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="q-counter">0 / ${MAX_Q_LEN}</span>
+              ${count > 0 ? `<button type="button" class="btn btn-secondary btn-small" onclick="this.closest('.q-card').remove(); renumberCards(); updateAddBtnState();">Remove</button>` : ""}
+            </div>
+          </div>
+          <textarea class="q-input" maxlength="${MAX_Q_LEN}" oninput="updateQCounter(this)" placeholder="Write question (max ${MAX_Q_LEN} chars)...">${prefill ? escapeText(prefill.q) : ""}</textarea>
+          <input class="line-ans-input" type="text" maxlength="${MAX_ANS_LEN}" placeholder="Write answer (max ${MAX_ANS_LEN} chars)..." value="${prefill ? escapeAttr(prefill.ans || "") : ""}" />
+        `;
+      } else {
+        const selectedAns = prefill && Number.isInteger(prefill.a) ? prefill.a : 0;
+        card.innerHTML = `
+          <div class="q-head">
+            <span>Question ${idx}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="q-counter">0 / ${MAX_Q_LEN}</span>
+              ${count > 0 ? `<button type="button" class="btn btn-secondary btn-small" onclick="this.closest('.q-card').remove(); renumberCards(); updateAddBtnState();">Remove</button>` : ""}
+            </div>
+          </div>
+          <textarea class="q-input" maxlength="${MAX_Q_LEN}" oninput="updateQCounter(this)" placeholder="Write question (max ${MAX_Q_LEN} chars)...">${prefill ? escapeText(prefill.q) : ""}</textarea>
+          <div class="opt-grid">
+            <input class="opt-input" type="text" maxlength="${MAX_OPT_LEN}" placeholder="Option 1 (max 50)" value="${prefill ? escapeAttr(prefill.o?.[0]||"") : ""}" />
+            <input class="opt-input" type="text" maxlength="${MAX_OPT_LEN}" placeholder="Option 2 (max 50)" value="${prefill ? escapeAttr(prefill.o?.[1]||"") : ""}" />
+            <input class="opt-input" type="text" maxlength="${MAX_OPT_LEN}" placeholder="Option 3 (max 50)" value="${prefill ? escapeAttr(prefill.o?.[2]||"") : ""}" />
+            <input class="opt-input" type="text" maxlength="${MAX_OPT_LEN}" placeholder="Option 4 (max 50)" value="${prefill ? escapeAttr(prefill.o?.[3]||"") : ""}" />
+          </div>
+          <div class="correct-row">
+            <span>Correct Answer:</span>
+            <div class="glass-dd ans-dd" data-value="${selectedAns}">
+              <button type="button" class="glass-dd-btn" onclick="toggleGlassDropdown(this, event)">
+                <span class="glass-dd-label">Option ${selectedAns + 1}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="glass-dd-menu">
+                <button type="button" class="glass-dd-item ${selectedAns===0?'active':''}" onclick="selectGlassOption(this, 0, 'Option 1', event)">Option 1</button>
+                <button type="button" class="glass-dd-item ${selectedAns===1?'active':''}" onclick="selectGlassOption(this, 1, 'Option 2', event)">Option 2</button>
+                <button type="button" class="glass-dd-item ${selectedAns===2?'active':''}" onclick="selectGlassOption(this, 2, 'Option 3', event)">Option 3</button>
+                <button type="button" class="glass-dd-item ${selectedAns===3?'active':''}" onclick="selectGlassOption(this, 3, 'Option 4', event)">Option 4</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      list.appendChild(card);
+      updateQCounter(card.querySelector(".q-input"));
+      updateAddBtnState();
+    }
+    function escapeAttr(s) { return String(s).replace(/"/g, "&quot;"); }
+    function escapeText(s) { return String(s).replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function renumberCards() {
+      [...document.getElementById("questionsList").children].forEach((c, i) => {
+        const prefix = quizMode === "line" ? "One-Line Question" : "Question";
+        c.querySelector(".q-head span").textContent = `${prefix} ${i + 1}`;
+        const ta = c.querySelector(".q-input");
+        if (ta) updateQCounter(ta);
+      });
+    }
+
+    function readQuizForm() {
+      const title = (document.getElementById("quizTitle").value || "Mini Quiz Challenge").trim().slice(0, 60);
+      const from = (document.getElementById("creatorName").value || "Anonymous").trim().slice(0, 35);
+      const maxQ = getMaxQuestions(quizMode);
+      const cards = [...document.getElementById("questionsList").children].slice(0, maxQ);
+
+      if (quizMode === "line") {
+        const qs = cards.map(c => ({
+          q: c.querySelector(".q-input").value.trim().slice(0, MAX_Q_LEN),
+          ans: c.querySelector(".line-ans-input").value.trim().slice(0, MAX_ANS_LEN)
+        })).filter(item => item.q);
+        return { m: "line", t: title, f: from, qs };
+      }
+
+      const qs = cards.map(c => {
+        const q = c.querySelector(".q-input").value.trim().slice(0, MAX_Q_LEN);
+        const o = [...c.querySelectorAll(".opt-input")].map(i => i.value.trim().slice(0, MAX_OPT_LEN));
+        const a = Number(c.querySelector(".ans-dd")?.dataset.value) || 0;
+        return { q, o, a };
+      }).filter(item => item.q && item.o.filter(Boolean).length >= 2);
+      return { m: "mcq", t: title, f: from, qs };
+    }
+
+    function encodeQuiz(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function decodeQuiz(str) {
+      try {
+        let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        const d = JSON.parse(new TextDecoder().decode(bytes));
+        if (!d || !Array.isArray(d.qs) || !d.qs.length) return null;
+        const mode = d.m === "line" ? "line" : "mcq";
+        const maxQ = getMaxQuestions(mode);
+        d.m = mode;
+        d.qs = d.qs.slice(0, maxQ).map(item => mode === "line"
+          ? { q: String(item.q || "").slice(0, MAX_Q_LEN), ans: String(item.ans || "").slice(0, MAX_ANS_LEN) }
+          : {
+              q: String(item.q || "").slice(0, MAX_Q_LEN),
+              o: Array.isArray(item.o) ? item.o.slice(0, 4).map(x => String(x || "").slice(0, MAX_OPT_LEN)) : [],
+              a: Number(item.a) || 0
+            }
+        );
+        return d;
+      } catch { return null; }
+    }
+
+    function buildShareUrl(data) {
+      const base = window.location.href.split("#")[0].split("?")[0];
+      return `${base}#quiz=${encodeQuiz(data)}`;
+    }
+    function generateQuizLink() {
+      const data = readQuizForm();
+      if (!data.qs.length) { showToast("Add at least 1 valid question"); return; }
+      generatedUrl = buildShareUrl(data);
+      document.getElementById("linkPreview").textContent = generatedUrl;
+      document.getElementById("shareBox").classList.remove("hidden");
+      showToast("Quiz link generated");
+    }
+    function copyQuizLink() {
+      const url = generatedUrl || buildShareUrl(readQuizForm());
+      navigator.clipboard?.writeText(url).then(() => showToast("Link copied")).catch(() => showToast("Copy failed"));
+    }
+    function shareWhatsApp() {
+      const data = readQuizForm();
+      const url = buildShareUrl(data);
+      const msg = `${url}\n\nTry this quiz: *${data.t}* by *${data.f}*`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    }
+
+    /* Play */
+    function previewQuiz() {
+      const data = readQuizForm();
+      if (!data.qs.length) { showToast("Add at least 1 valid question"); return; }
+      startPlayView(data);
+    }
+    function startPlayView(data) {
+      currentQuiz = data; qIndex = 0; score = 0; answered = false;
+      document.getElementById("builderView").classList.add("hidden");
+      document.getElementById("playView").classList.remove("hidden");
+      document.getElementById("questionStage").classList.remove("hidden");
+      document.getElementById("resultStage").classList.add("hidden");
+      document.getElementById("playBadge").textContent = data.m === "line" ? "One-Line Questions" : "MCQ Quiz";
+      document.getElementById("playTitle").textContent = data.t;
+      document.getElementById("playMeta").textContent = `Created by ${data.f} • ${data.qs.length} Questions`;
+      renderQuestion();
+    }
+    function renderQuestion() {
+      answered = false;
+      const item = currentQuiz.qs[qIndex];
+      document.getElementById("qProgress").textContent = `Question ${qIndex + 1} / ${currentQuiz.qs.length}`;
+      document.getElementById("liveScore").textContent = score;
+      document.getElementById("qText").textContent = item.q;
+      document.getElementById("nextQBtn").classList.add("hidden");
+      const optionsStage = document.getElementById("optionsStage");
+      const lineStage = document.getElementById("lineStage");
+      const modelBox = document.getElementById("modelAnswerBox");
+      modelBox.classList.add("hidden");
+      modelBox.textContent = "";
+
+      if (currentQuiz.m === "line") {
+        optionsStage.innerHTML = "";
+        optionsStage.classList.add("hidden");
+        lineStage.classList.remove("hidden");
+        document.getElementById("lineAnswerInput").value = "";
+      } else {
+        lineStage.classList.add("hidden");
+        optionsStage.classList.remove("hidden");
+        optionsStage.innerHTML = "";
+        item.o.forEach((opt, i) => {
+          if (!opt) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = opt;
+          btn.onclick = () => selectOption(i, btn);
+          optionsStage.appendChild(btn);
+        });
+      }
+    }
+    function checkLineAnswer() {
+      if (answered) return;
+      const userLine = (document.getElementById("lineAnswerInput").value || "").trim();
+      if (!userLine) { showToast("Write your answer first"); return; }
+      answered = true;
+      const modelAns = (currentQuiz.qs[qIndex].ans || "").trim();
+      const matched = modelAns && (
+        userLine.toLowerCase().includes(modelAns.toLowerCase()) ||
+        modelAns.toLowerCase().includes(userLine.toLowerCase())
+      );
+      if (matched) { score++; showToast("Matched!"); }
+      else showToast("Answer recorded");
+      document.getElementById("liveScore").textContent = score;
+      revealLineAnswer();
+    }
+    function revealLineAnswer() {
+      const modelAns = currentQuiz.qs[qIndex].ans || "No answer provided.";
+      const box = document.getElementById("modelAnswerBox");
+      box.textContent = `Answer: ${modelAns}`;
+      box.classList.remove("hidden");
+      const nextBtn = document.getElementById("nextQBtn");
+      nextBtn.textContent = qIndex + 1 < currentQuiz.qs.length ? "Next Question" : "See Result";
+      nextBtn.classList.remove("hidden");
+    }
+    function selectOption(i, btn) {
+      if (answered) return;
+      answered = true;
+      const correct = currentQuiz.qs[qIndex].a;
+      const btns = [...document.getElementById("optionsStage").children];
+      if (i === correct) { score++; btn.classList.add("right"); showToast("Correct!"); }
+      else { btn.classList.add("wrong"); if (btns[correct]) btns[correct].classList.add("right"); showToast("Not quite"); }
+      document.getElementById("liveScore").textContent = score;
+      const nextBtn = document.getElementById("nextQBtn");
+      nextBtn.textContent = qIndex + 1 < currentQuiz.qs.length ? "Next Question" : "See Result";
+      nextBtn.classList.remove("hidden");
+    }
+    function nextQuestion() {
+      if (qIndex + 1 < currentQuiz.qs.length) { qIndex++; renderQuestion(); }
+      else showResult();
+    }
+    function showResult() {
+      document.getElementById("questionStage").classList.add("hidden");
+      document.getElementById("resultStage").classList.remove("hidden");
+      const total = currentQuiz.qs.length;
+      document.getElementById("finalScoreText").textContent = `${score} / ${total}`;
+      document.getElementById("resultMsg").textContent = score === total ? "Perfect score!" : score >= Math.ceil(total/2) ? "Great job!" : "Good try, play again!";
+      launchConfetti();
+    }
+    function restartQuiz() { startPlayView(currentQuiz); }
+    function backToBuilder() {
+      history.replaceState(null, "", window.location.pathname);
+      document.getElementById("playView").classList.add("hidden");
+      document.getElementById("builderView").classList.remove("hidden");
+    }
+
+    /* Confetti */
+    const canvas = document.getElementById("confetti"), ctx = canvas.getContext("2d");
+    let parts = [], raf = null;
+    function resizeC() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener("resize", resizeC); resizeC();
+    function launchConfetti() {
+      const cols = ["#e0f2fe", "#7dd3fc", "#38bdf8", "#60a5fa", "#ffffff"];
+      parts = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 120,
+        r: 4 + Math.random() * 5, d: 2 + Math.random() * 4,
+        c: cols[Math.floor(Math.random() * cols.length)]
+      }));
+      if (raf) cancelAnimationFrame(raf);
+      (function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        parts.forEach(p => {
+          p.y += p.d; p.x += Math.sin(p.y / 25) * 1.3;
+          if (p.y < canvas.height + 20) alive++;
+          ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+        if (alive) raf = requestAnimationFrame(tick);
+      })();
+    }
+
+    /* Init */
+    function checkRoute() {
+      const h = location.hash || "";
+      if (h.includes("quiz=")) {
+        const d = decodeQuiz(h.split("quiz=")[1].split("&")[0]);
+        if (d) startPlayView(d);
+      }
+    }
+    addEventListener("DOMContentLoaded", async () => {
+      const starLink = document.querySelector(".github-star-link");
+      if (starLink) starLink.href = GITHUB_REPO_URL;
+      syncIcons();
+      setQuizMode("mcq");
+      checkRoute();
+      await syncInstallVisibility();
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+    addEventListener("hashchange", checkRoute);
+    document.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    document.addEventListener("touchstart", onFirstGesture, { passive: true });
+  </script>
+</body>
+</html>
