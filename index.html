@@ -96,6 +96,16 @@
       border-radius: 999px;
       margin-bottom: 10px;
     }
+    .play-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .play-top-row .badge {
+      margin-bottom: 0;
+    }
     h1 {
       font-family: 'Playfair Display', serif;
       font-size: 27px;
@@ -368,7 +378,6 @@
       box-shadow: 0 0 18px rgba(56, 189, 248, 0.68);
     }
     .music-title { font-size: 12px; font-weight: 600; color: #e0f2fe; }
-    .music-time { font-size: 11px; color: #93c5fd; }
     .music-btn {
       background: linear-gradient(180deg, #93c5fd 0%, #2563eb 56%, #bfdbfe 100%);
       color: #fff;
@@ -547,13 +556,12 @@
   </div>
 
   <div class="container glass-raised">
-    <!-- SHARED MUSIC BAR (Icon auto-starts song) -->
+    <!-- SHARED MUSIC BAR (No time display) -->
     <div class="music-bar">
       <div class="music-icon-trigger" onclick="autoStartMusicFromIcon()" title="Tap icon to start music">
         <img id="musicIconImg" src="./icon.png" alt="Music Icon" class="music-badge-icon" onerror="this.style.display='none'" />
         <div>
-          <div class="music-title" id="musicTitle">Quiz Chill Synth (10 Min)</div>
-          <div class="music-time" id="musicTime">00:00 / 10:00</div>
+          <div class="music-title" id="musicTitle">Quiz Chill Synth</div>
         </div>
       </div>
       <button type="button" class="music-btn" id="musicToggleBtn" onclick="toggleMusic()">
@@ -616,7 +624,10 @@
 
     <!-- PLAY VIEW -->
     <div id="playView" class="hidden">
-      <div class="badge" id="playBadge">Quiz Time</div>
+      <div class="play-top-row">
+        <div class="badge" id="playBadge">Quiz Time</div>
+        <button type="button" class="btn btn-outline btn-small" id="playTopActionBtn" onclick="handlePlayTopAction()">Edit</button>
+      </div>
       <h1 id="playTitle">Mini Quiz</h1>
       <p class="subtitle" id="playMeta"></p>
 
@@ -648,7 +659,7 @@
         </div>
         <div class="action-row">
           <button type="button" class="btn btn-secondary" onclick="restartQuiz()">Replay</button>
-          <button type="button" class="btn btn-outline" onclick="backToBuilder()">Create New</button>
+          <button type="button" class="btn btn-outline" id="resultActionBtn" onclick="handlePlayTopAction()">Create New</button>
         </div>
       </div>
 
@@ -664,7 +675,6 @@
     const MAX_Q_LEN = 450;
     const MAX_ANS_LEN = 450;
     const MAX_OPT_LEN = 50;
-    const TOTAL_SECONDS = 600;
 
     let quizMode = "mcq"; // "mcq" | "line"
     let deferredPrompt = null;
@@ -673,6 +683,12 @@
     let score = 0;
     let answered = false;
     let generatedUrl = "";
+    let isPreviewMode = false;
+    let previewHistoryPushed = false;
+    let closingViaPopstate = false;
+
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
 
     function getMaxQuestions(mode = quizMode) {
       return mode === "line" ? MAX_LINE : MAX_MCQ;
@@ -748,13 +764,10 @@
       showToast("Installed");
     });
 
-    /* Music Engine */
+    /* Music Engine (Continuous, no time limit/display) */
     let audioCtx = null, isPlaying = false, userPaused = false, firstGestureDone = false;
-    let elapsedSec = 0, noteTimer = null, clockTimer = null, step = 0;
+    let noteTimer = null, step = 0;
     const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
-    function formatClock(s) {
-      return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")} / 10:00`;
-    }
     function setMusicUI(p) {
       document.getElementById("musicToggleBtn").innerHTML = p
         ? `<svg class="sf-icon" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Pause`
@@ -771,7 +784,7 @@
       firstGestureDone = true;
       setMusicUI(true);
       noteTimer = setInterval(() => {
-        if (!isPlaying || elapsedSec >= TOTAL_SECONDS) { stopMusicEngine(true); return; }
+        if (!isPlaying) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -784,16 +797,10 @@
         osc.start(now); osc.stop(now + 0.5);
         step++;
       }, 480);
-      clockTimer = setInterval(() => {
-        if (!isPlaying) return;
-        elapsedSec++;
-        document.getElementById("musicTime").textContent = formatClock(elapsedSec);
-        if (elapsedSec >= TOTAL_SECONDS) stopMusicEngine(true);
-      }, 1000);
     }
     function stopMusicEngine(keepFlag = false) {
       isPlaying = false;
-      clearInterval(noteTimer); clearInterval(clockTimer);
+      clearInterval(noteTimer);
       setMusicUI(false);
       if (!keepFlag) userPaused = true;
     }
@@ -948,31 +955,99 @@
       return { m: "mcq", t: title, f: from, qs };
     }
 
-    function encodeQuiz(obj) {
-      const bytes = new TextEncoder().encode(JSON.stringify(obj));
-      let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+    /* ===== SINGLE DIRECT COMPRESSION: BINARY PACK + BASE64URL (ALL DEVICES) ===== */
+    function bytesToB64Url(bytes) {
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
       return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
+    function b64UrlToBytes(str) {
+      let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function writeVarLenString(arr, str) {
+      const bytes = textEncoder.encode(str || "");
+      let len = bytes.length;
+      while (len >= 0x80) {
+        arr.push((len & 0x7f) | 0x80);
+        len >>>= 7;
+      }
+      arr.push(len);
+      for (let i = 0; i < bytes.length; i++) arr.push(bytes[i]);
+    }
+    function readVarLenString(bytes, state) {
+      let len = 0, shift = 0, b;
+      do {
+        if (state.i >= bytes.length) return "";
+        b = bytes[state.i++];
+        len |= (b & 0x7f) << shift;
+        shift += 7;
+      } while (b & 0x80);
+      const str = textDecoder.decode(bytes.subarray(state.i, state.i + len));
+      state.i += len;
+      return str;
+    }
+
+    function encodeQuiz(obj) {
+      const out = [];
+      const isLine = obj.m === "line" ? 1 : 0;
+      const qs = Array.isArray(obj.qs) ? obj.qs : [];
+      // 1-byte header: [1 bit mode][3 bits count][4 bits version=1]
+      out.push((isLine << 7) | ((qs.length & 7) << 4) | 1);
+      writeVarLenString(out, obj.t || "");
+      writeVarLenString(out, obj.f || "");
+
+      qs.forEach(item => {
+        writeVarLenString(out, item.q || "");
+        if (isLine) {
+          writeVarLenString(out, item.ans || "");
+        } else {
+          out.push((Number(item.a) || 0) & 3);
+          const opts = Array.isArray(item.o) ? item.o : [];
+          for (let i = 0; i < 4; i++) writeVarLenString(out, opts[i] || "");
+        }
+      });
+      return bytesToB64Url(new Uint8Array(out));
+    }
+
     function decodeQuiz(str) {
       try {
-        let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-        const d = JSON.parse(new TextDecoder().decode(bytes));
-        if (!d || !Array.isArray(d.qs) || !d.qs.length) return null;
-        const mode = d.m === "line" ? "line" : "mcq";
+        const bytes = b64UrlToBytes(str);
+        if (!bytes.length) return null;
+        const state = { i: 0 };
+        const header = bytes[state.i++];
+        const isLine = Boolean((header >> 7) & 1);
+        const count = (header >> 4) & 7;
+        const mode = isLine ? "line" : "mcq";
         const maxQ = getMaxQuestions(mode);
-        d.m = mode;
-        d.qs = d.qs.slice(0, maxQ).map(item => mode === "line"
-          ? { q: String(item.q || "").slice(0, MAX_Q_LEN), ans: String(item.ans || "").slice(0, MAX_ANS_LEN) }
-          : {
-              q: String(item.q || "").slice(0, MAX_Q_LEN),
-              o: Array.isArray(item.o) ? item.o.slice(0, 4).map(x => String(x || "").slice(0, MAX_OPT_LEN)) : [],
-              a: Number(item.a) || 0
-            }
-        );
-        return d;
-      } catch { return null; }
+
+        const t = readVarLenString(bytes, state).slice(0, 60);
+        const f = readVarLenString(bytes, state).slice(0, 35);
+        const qs = [];
+        for (let i = 0; i < Math.min(count, maxQ); i++) {
+          const q = readVarLenString(bytes, state).slice(0, MAX_Q_LEN);
+          if (isLine) {
+            const ans = readVarLenString(bytes, state).slice(0, MAX_ANS_LEN);
+            if (q) qs.push({ q, ans });
+          } else {
+            const a = (bytes[state.i++] || 0) & 3;
+            const o = [];
+            for (let j = 0; j < 4; j++) o.push(readVarLenString(bytes, state).slice(0, MAX_OPT_LEN));
+            if (q && o.filter(Boolean).length >= 2) qs.push({ q, o, a });
+          }
+        }
+        if (!qs.length) return null;
+        return { m: mode, t, f, qs };
+      } catch {
+        return null;
+      }
     }
 
     function buildShareUrl(data) {
@@ -998,14 +1073,33 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
     }
 
-    /* Play */
+    /* Play & Preview */
     function previewQuiz() {
       const data = readQuizForm();
       if (!data.qs.length) { showToast("Add at least 1 valid question"); return; }
-      startPlayView(data);
+      isPreviewMode = true;
+      startPlayView(data, true);
+      try {
+        history.pushState({ preview: true }, "", window.location.href);
+        previewHistoryPushed = true;
+      } catch {
+        previewHistoryPushed = false;
+      }
     }
-    function startPlayView(data) {
+    function startPlayView(data, fromPreview = false) {
+      isPreviewMode = fromPreview;
       currentQuiz = data; qIndex = 0; score = 0; answered = false;
+
+      const topBtn = document.getElementById("playTopActionBtn");
+      const resBtn = document.getElementById("resultActionBtn");
+      if (fromPreview) {
+        topBtn.textContent = "Edit";
+        resBtn.textContent = "Edit";
+      } else {
+        topBtn.textContent = "Create New";
+        resBtn.textContent = "Create New";
+      }
+
       document.getElementById("builderView").classList.add("hidden");
       document.getElementById("playView").classList.remove("hidden");
       document.getElementById("questionStage").classList.remove("hidden");
@@ -1015,6 +1109,45 @@
       document.getElementById("playMeta").textContent = `Created by ${data.f} • ${data.qs.length} Questions`;
       renderQuestion();
     }
+    function handlePlayTopAction() {
+      if (isPreviewMode) {
+        returnToBuilderFromPreview();
+      } else {
+        backToBuilder();
+      }
+    }
+    function returnToBuilderFromPreview() {
+      const shouldPop = previewHistoryPushed;
+      isPreviewMode = false;
+      previewHistoryPushed = false;
+      document.getElementById("playView").classList.add("hidden");
+      document.getElementById("builderView").classList.remove("hidden");
+      if (shouldPop) {
+        closingViaPopstate = true;
+        history.back();
+      }
+    }
+    function backToBuilder() {
+      isPreviewMode = false;
+      previewHistoryPushed = false;
+      history.replaceState(null, "", window.location.pathname);
+      document.getElementById("playView").classList.add("hidden");
+      document.getElementById("builderView").classList.remove("hidden");
+    }
+
+    window.addEventListener("popstate", () => {
+      if (closingViaPopstate) {
+        closingViaPopstate = false;
+        return;
+      }
+      if (isPreviewMode && !document.getElementById("playView").classList.contains("hidden")) {
+        isPreviewMode = false;
+        previewHistoryPushed = false;
+        document.getElementById("playView").classList.add("hidden");
+        document.getElementById("builderView").classList.remove("hidden");
+      }
+    });
+
     function renderQuestion() {
       answered = false;
       const item = currentQuiz.qs[qIndex];
@@ -1096,12 +1229,7 @@
       document.getElementById("resultMsg").textContent = score === total ? "Perfect score!" : score >= Math.ceil(total/2) ? "Great job!" : "Good try, play again!";
       launchConfetti();
     }
-    function restartQuiz() { startPlayView(currentQuiz); }
-    function backToBuilder() {
-      history.replaceState(null, "", window.location.pathname);
-      document.getElementById("playView").classList.add("hidden");
-      document.getElementById("builderView").classList.remove("hidden");
-    }
+    function restartQuiz() { startPlayView(currentQuiz, isPreviewMode); }
 
     /* Confetti */
     const canvas = document.getElementById("confetti"), ctx = canvas.getContext("2d");
@@ -1133,7 +1261,7 @@
       const h = location.hash || "";
       if (h.includes("quiz=")) {
         const d = decodeQuiz(h.split("quiz=")[1].split("&")[0]);
-        if (d) startPlayView(d);
+        if (d) startPlayView(d, false);
       }
     }
     addEventListener("DOMContentLoaded", async () => {
