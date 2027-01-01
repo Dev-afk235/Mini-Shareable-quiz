@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-quiz-studio-v5";
+const CACHE_NAME = "mini-quiz-studio-v5.02";
 const ICON_ASSET = "./icon.png";
 const ASSETS = [
   "./",
