@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-quiz-studio-v5.03";
+const CACHE_NAME = "mini-quiz-studio-v6";
 const ASSETS = [
   "./",
   "./index.html",
