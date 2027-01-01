@@ -274,7 +274,6 @@
       border: 1px solid rgba(186, 230, 253, 0.34);
       background: linear-gradient(180deg, rgba(224, 242, 254, 0.14), rgba(15, 23, 42, 0.45));
       margin-bottom: 10px;
-      max-height: 360px;
       overflow: visible;
     }
     .q-card textarea.q-input {
@@ -284,7 +283,12 @@
       overflow-y: auto;
       line-height: 1.45;
     }
-    .line-ans-input {
+    .q-card textarea.line-ans-input {
+      min-height: 64px;
+      max-height: 130px;
+      resize: none;
+      overflow-y: auto;
+      line-height: 1.45;
       margin-top: 8px;
       font-size: 13px;
     }
@@ -466,6 +470,8 @@
       color: #dcfce7;
       font-size: 13px;
       line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .result-card {
@@ -618,7 +624,7 @@
 
       <p class="note">
         AI-generated code (no manual coding/review by uploader). Stored locally in your browser (localStorage).<br>
-        Legal Disclaimer: Provided "as is" without warranty; use at your own risk. Uploader/AI are not liable for misuse or data loss. 
+        Legal Disclaimer: Provided "as is" without warranty; use at your own risk. Uploader/AI are not liable for misuse or data loss.
       </p>
     </div>
 
@@ -881,7 +887,7 @@
             </div>
           </div>
           <textarea class="q-input" maxlength="${MAX_Q_LEN}" oninput="updateQCounter(this)" placeholder="Write question (max ${MAX_Q_LEN} chars)...">${prefill ? escapeText(prefill.q) : ""}</textarea>
-          <input class="line-ans-input" type="text" maxlength="${MAX_ANS_LEN}" placeholder="Write answer (max ${MAX_ANS_LEN} chars)..." value="${prefill ? escapeAttr(prefill.ans || "") : ""}" />
+          <textarea class="line-ans-input" maxlength="${MAX_ANS_LEN}" placeholder="Write answer (max ${MAX_ANS_LEN} chars)...">${prefill ? escapeText(prefill.ans || "") : ""}</textarea>
         `;
       } else {
         const selectedAns = prefill && Number.isInteger(prefill.a) ? prefill.a : 0;
@@ -999,7 +1005,6 @@
       const out = [];
       const isLine = obj.m === "line" ? 1 : 0;
       const qs = Array.isArray(obj.qs) ? obj.qs : [];
-      // 1-byte header: [1 bit mode][3 bits count][4 bits version=1]
       out.push((isLine << 7) | ((qs.length & 7) << 4) | 1);
       writeVarLenString(out, obj.t || "");
       writeVarLenString(out, obj.f || "");
